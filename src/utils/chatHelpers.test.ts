@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildChatHistory,
   buildGeminiContents,
+  buildGeminiContentsFromHistory,
   buildN8nGetUrl,
   extractN8nReply,
   formatN8nUpstreamError,
@@ -131,4 +132,28 @@ test('formatN8nUpstreamError gives clear guidance for Unused Respond to Webhook 
     '{"code":404,"message":"The requested webhook is not registered.","hint":"Click the \'Execute workflow\' button on the canvas"}'
   );
   assert.ok(testWaitMsg.includes('Execute workflow'));
+
+  const workflowErrMsg = formatN8nUpstreamError(500, '{"message":"Error in workflow"}');
+  assert.ok(workflowErrMsg.includes('Executions'));
+});
+
+test('buildGeminiContentsFromHistory avoids duplicating latest user message and starts with user role', () => {
+  const contents = buildGeminiContentsFromHistory(
+    [
+      { role: 'assistant', text: 'Halo' },
+      { role: 'user', text: 'Cara hemat AC?' },
+      { role: 'assistant', text: 'Setel 25C.' },
+      { role: 'user', text: 'Lampu LED?' },
+    ],
+    'Lampu LED?'
+  );
+  assert.equal(contents.length, 3);
+  assert.equal(contents[0].role, 'user');
+  assert.equal(contents[1].role, 'model');
+  assert.equal(contents[2].parts[0].text, 'Lampu LED?');
+
+  const appended = buildGeminiContentsFromHistory([], 'Berapa watt LED 9W?');
+  assert.equal(appended.length, 1);
+  assert.equal(appended[0].role, 'user');
+  assert.equal(appended[0].parts[0].text, 'Berapa watt LED 9W?');
 });

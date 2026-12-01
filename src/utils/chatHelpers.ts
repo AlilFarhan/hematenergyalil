@@ -79,6 +79,34 @@ export function buildChatHistory(messages: ChatMessage[]): { role: 'user' | 'ass
     .map((m) => ({ role: m.role, text: m.text.trim() }));
 }
 
+export function buildGeminiContentsFromHistory(
+  history: { role: 'user' | 'assistant'; text: string }[],
+  currentMessage: string
+): GeminiContentItem[] {
+  const cleaned = history
+    .filter((m) => m.text.trim().length > 0)
+    .slice(-MAX_HISTORY_MESSAGES);
+
+  const firstUserIdx = cleaned.findIndex((m) => m.role === 'user');
+  const trimmed = firstUserIdx >= 0 ? cleaned.slice(firstUserIdx) : [];
+
+  const contents: GeminiContentItem[] = trimmed.map((msg) => ({
+    role: msg.role === 'user' ? 'user' : 'model',
+    parts: [{ text: msg.text.trim() }],
+  }));
+
+  const currentTrimmed = currentMessage.trim();
+  const last = contents[contents.length - 1];
+  if (
+    currentTrimmed.length > 0 &&
+    !(last && last.role === 'user' && last.parts[0]?.text === currentTrimmed)
+  ) {
+    contents.push({ role: 'user', parts: [{ text: currentTrimmed }] });
+  }
+
+  return contents;
+}
+
 const REPLY_KEYS = [
   'output',
   'reply',
@@ -180,6 +208,7 @@ export function buildN8nGetUrl(
   url.searchParams.set('message', params.message);
   url.searchParams.set('text', params.message);
   url.searchParams.set('prompt', params.message);
+  url.searchParams.set('pesan', params.message);
   url.searchParams.set('sessionId', params.sessionId);
   url.searchParams.set('action', 'sendMessage');
   return url.toString();
@@ -190,6 +219,10 @@ export function formatN8nUpstreamError(status: number, rawBody: string): string 
 
   if (lower.includes('unused respond to webhook node')) {
     return 'Koneksi ke webhook n8n berhasil, namun node Webhook di n8n masih perlu diatur: buka node Webhook lalu ubah opsi "Respond" menjadi "Using \'Respond to Webhook\' Node", kemudian simpan workflow.';
+  }
+
+  if (lower.includes('error in workflow')) {
+    return 'Workflow n8n mengalami error internal (Error in workflow). Buka tab Executions di n8n untuk melihat node yang gagal, dan pastikan HTTP Method node Webhook diatur ke POST jika AI Agent membaca $json.body.';
   }
 
   if (status === 404) {
