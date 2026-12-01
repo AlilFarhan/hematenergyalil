@@ -1,0 +1,6 @@
+{
+  "name": "EcoVolt Indonesia",
+  "description": "Kampanye hemat energi dan teknologi hijau untuk rumah tangga Indonesia: kalkulator penghematan listrik, edukasi efisiensi, energi terbarukan, dan katalog produk green tech.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
