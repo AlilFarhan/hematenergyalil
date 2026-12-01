@@ -86,6 +86,8 @@ async function tryN8nWebhook(params: {
         text: params.message,
         prompt: params.message,
         pesan: params.message,
+        query: params.message,
+        input: params.message,
         history: params.history,
         source: 'Hemat Energy dan Green Tech Alil',
       }),
